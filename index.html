@@ -156,6 +156,23 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--cream);color:va
 .at-table tr.at-new-cli td{border-top:1.5px solid rgba(26,35,64,0.2);padding-top:11px;padding-bottom:11px}
 .at-table tbody tr.at-new-cli:first-child td{border-top:none}
 .at-cli-cell{font-weight:600;color:var(--navy);font-size:13px}
+.av-item{background:var(--surf);border:0.5px solid var(--brd2);border-radius:7px;padding:9px 12px;margin-bottom:5px;cursor:pointer;transition:background .15s,border-color .15s,transform .1s;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.av-item:hover{background:#f0ede5;border-color:var(--brd);transform:translateX(1px)}
+.av-item-chip{display:inline-block;background:var(--blue);color:#fff;padding:2px 9px;border-radius:5px;font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.av-item-text{font-size:12px;color:var(--t1);line-height:1.5;flex:1;min-width:0}
+.av-item-empty{font-size:11px;color:var(--t3);font-style:italic;padding:6px 10px;background:var(--surf);border:0.5px dashed var(--brd2);border-radius:7px;margin-bottom:5px}
+.av-subcat-block{margin-bottom:14px;margin-left:2px}
+.av-subcat-hd{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.av-subcat-lbl{font-size:11.5px;font-weight:600;color:var(--t2)}
+.av-subcat-count{font-size:9.5px;padding:1px 7px;border-radius:20px;font-weight:700;min-width:18px;text-align:center;color:#fff}
+.av-cat-block{transition:box-shadow .15s,opacity .15s}
+.av-cat-block .av-drag-handle{opacity:0;transition:opacity .15s;cursor:grab;padding:4px 5px;border-radius:4px}
+.av-cat-block:hover .av-drag-handle{opacity:1}
+.av-cat-block .av-drag-handle:hover{background:var(--cream2)}
+.av-cat-block .av-drag-handle:active{cursor:grabbing}
+.av-cat-block.av-drop-above{box-shadow:inset 0 2px 0 var(--acc)}
+.av-cat-block.av-drop-below{box-shadow:inset 0 -2px 0 var(--acc)}
+.av-cat-block.av-dragging{opacity:0.4}
 .tk-photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .tk-photo{position:relative;width:72px;height:72px;border-radius:6px;overflow:hidden;border:0.5px solid var(--brd);cursor:pointer}
 .tk-photo img{width:100%;height:100%;object-fit:cover}
@@ -207,6 +224,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--cream);color:va
     <button class="ntab" onclick="gv('proyectos',this)">Proyectos</button>
     <button class="ntab" onclick="gv('soporte',this)">Soporte</button>
     <button class="ntab" onclick="gv('facturacion',this)">Facturaci&#243;n</button>
+    <button class="ntab" onclick="gv('avances',this)" style="background:rgba(91,196,138,0.18);color:#5bc48a">&#128200; Avances</button>
     <button class="ntab" onclick="gv('semanal',this)" style="display:none;background:rgba(232,114,74,0.18);color:#f09070">&#9733; Plan Semanal</button>
   </div>
   <div class="nav-tabs hidden" id="nav-proj">
@@ -406,6 +424,20 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--cream);color:va
 </div>
 </div>
 
+<div id="view-avances" class="hidden" style="padding:0 4px">
+  <div class="page-hd" style="align-items:center">
+    <div><div class="ph-title">Avances de la semana</div><div class="ph-sub" id="av-subtitle"></div></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <button class="btn" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.07)" onclick="avNav(-1)">&#8592;</button>
+      <button class="btn" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.07)" onclick="avNavToday()">Esta semana</button>
+      <button class="btn" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.07)" onclick="avNav(1)">&#8594;</button>
+      <button class="nbtn" onclick="openAvModal()">+ Actividad</button>
+    </div>
+  </div>
+  <div id="av-kpis" class="stats-row" style="grid-template-columns:repeat(4,1fr)"></div>
+  <div id="av-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px"></div>
+</div>
+
 <div id="view-semanal" class="hidden">
   <div class="page-hd" style="align-items:center">
     <div><div class="ph-title">Plan Semanal</div><div class="ph-sub" id="sw-subtitle"></div></div>
@@ -454,6 +486,21 @@ body{font-family:'DM Sans',system-ui,sans-serif;background:var(--cream);color:va
 <div class="modal-ov" id="modal-nuevo-evento"><div class="modal"><div class="modal-hd"><div class="modal-title">Nuevo evento</div><button class="modal-close" onclick="closeModal('nuevo-evento')">&#x2715;</button></div><div class="fr2"><div class="fg"><label>T&#237;tulo</label><input id="ne-titulo"></div><div class="fg"><label>Fecha</label><input type="date" id="ne-fecha"></div></div><div class="fr2"><div class="fg"><label>Tipo</label><select id="ne-tipo"><option>Demo</option><option>Reunion</option><option>Entrega</option><option>Seguimiento</option></select></div><div class="fg"><label>Cliente</label><input id="ne-cliente"></div></div><div class="modal-actions"><button class="btn" onclick="closeModal('nuevo-evento')">Cancelar</button><button class="btn btn-p" onclick="saveEvento()">Guardar</button></div></div></div>
 <div class="modal-ov" id="modal-confirm-del"><div class="modal" style="max-width:380px"><div class="modal-hd"><div class="modal-title">Confirmar</div><button class="modal-close" onclick="closeModal('confirm-del')">&#x2715;</button></div><div style="font-size:13px;color:var(--t2);margin-bottom:6px" id="del-msg">&#191;Eliminar?</div><div class="modal-actions"><button class="btn" onclick="closeModal('confirm-del')">Cancelar</button><button class="btn btn-danger" id="del-confirm-btn">Eliminar</button></div></div></div>
 <div class="modal-ov" id="modal-transcript"><div class="modal" style="max-width:560px"><div class="modal-hd"><div class="modal-title" id="transcript-title">Notas</div><button class="modal-close" onclick="closeModal('transcript')">&#x2715;</button></div><div class="transcript-box" id="transcript-content"></div><div class="modal-actions"><button class="btn btn-p" onclick="closeModal('transcript')">Cerrar</button></div></div></div>
+<div class="modal-ov" id="modal-actividad"><div class="modal" style="max-width:500px">
+<div class="modal-hd"><div class="modal-title" id="av-modal-title">Nueva entrada</div><button class="modal-close" onclick="closeModal('actividad')">&#x2715;</button></div>
+<input type="hidden" id="av-edit-id">
+<div class="fg"><label>Frente</label><select id="av-frente" onchange="updAvAgrupadorVis()"><option value="comercial">Comercial</option><option value="saas">SaaS</option><option value="ondemand">On Demand (por proyecto)</option><option value="admin">Administraci&#243;n</option></select></div>
+<div class="fg" id="av-agrupador-wrap" style="display:none"><label id="av-agrupador-lbl">Categor&#237;a (proyecto)</label><select id="av-agrupador" onchange="onAvAgrupadorChange()"></select><input id="av-agrupador-nuevo" style="display:none;margin-top:6px;padding:6px 10px;border:1px solid var(--brd);border-radius:7px;font-family:inherit;font-size:12px;outline:none" placeholder="Escribir nuevo proyecto..."></div>
+<div class="fg" id="av-cliente-wrap"><label id="av-cliente-lbl">Cliente / Etiqueta</label><select id="av-cliente" onchange="onAvClienteChange()"></select><input id="av-cliente-nuevo" style="display:none;margin-top:6px;padding:6px 10px;border:1px solid var(--brd);border-radius:7px;font-family:inherit;font-size:12px;outline:none" placeholder="Escribir nuevo nombre..."><div id="av-cliente-actions" style="display:none;gap:6px;margin-top:5px"><button type="button" class="btn" style="font-size:10px;padding:3px 9px" onclick="avClienteRename()">&#9998; Renombrar</button><button type="button" class="btn" style="font-size:10px;padding:3px 9px;color:var(--red);border-color:var(--red)" onclick="avClienteRemove()">&#x2715; Quitar de la lista</button></div></div>
+<div class="fg"><label id="av-categoria-lbl">Categor&#237;a</label><select id="av-categoria" onchange="onAvCategoriaChange()"></select><input id="av-categoria-nuevo" style="display:none;margin-top:6px;padding:6px 10px;border:1px solid var(--brd);border-radius:7px;font-family:inherit;font-size:12px;outline:none" placeholder="Escribir nueva categor&#237;a..."><div id="av-categoria-actions" style="display:none;gap:6px;margin-top:5px"><button type="button" class="btn" style="font-size:10px;padding:3px 9px" onclick="avCategoriaRename()">&#9998; Renombrar</button><button type="button" class="btn" style="font-size:10px;padding:3px 9px;color:var(--red);border-color:var(--red)" onclick="avCategoriaRemove()">&#x2715; Quitar de la lista</button></div></div>
+<div class="fg"><label>Detalle / bullet</label><textarea id="av-texto" rows="3" placeholder="Ej: checkpoint de uso"></textarea></div>
+<div class="modal-actions">
+<button class="btn btn-danger" id="av-del-btn" onclick="delAvFromModal()" style="margin-right:auto;display:none">Eliminar</button>
+<button class="btn" onclick="closeModal('actividad')">Cancelar</button>
+<button class="btn btn-p" onclick="saveAv()">Guardar</button>
+</div>
+</div></div>
+
 <div class="modal-ov" id="modal-acta"><div class="modal" style="max-width:500px">
 <div class="modal-hd"><div class="modal-title" id="acta-modal-title">Nueva acta de reuni&#243;n</div><button class="modal-close" onclick="closeModal('acta')">&#x2715;</button></div>
 <input type="hidden" id="acta-edit-id">
@@ -653,7 +700,7 @@ var DD={
     {titulo:'Entrega F2 CRM',fecha:'2026-04-30',tipo:'Entrega',cliente:'Cornerstone Corp.'}
   ],
   manualAlerts:[{id:1,texto:'Llamar a Cornerstone - respuesta pendiente 25hs',tipo:'Seguimiento',col:'#e0a020'}],
-  docsByProj:{},semanas:{},hitosByProj:{},alertasByProj:{},cobrosByCliente:{},airtableState:{},globalFilter:{cliente:'',mes:''},cobrosDeleted:{},fasesByProj:{},actasByProj:{}
+  docsByProj:{},semanas:{},hitosByProj:{},alertasByProj:{},cobrosByCliente:{},airtableState:{},globalFilter:{cliente:'',mes:''},cobrosDeleted:{},fasesByProj:{},actasByProj:{},avances:{},avancesCatOrder:{comercial:[],saas:[],admin:[],ondemand:{}}
 };
 
 var D={},curProjId=null,curClientId=null;
@@ -671,7 +718,7 @@ function loadData(){
     if(s){
       var v=JSON.parse(s);
       Object.keys(DD).forEach(function(k){D[k]=v[k]!==undefined?v[k]:JSON.parse(JSON.stringify(DD[k]));});
-      if(!D.semanas)D.semanas={};if(!D.hitosByProj)D.hitosByProj={};if(!D.alertasByProj)D.alertasByProj={};if(!D.docsByProj)D.docsByProj={};if(!D.cobrosByCliente)D.cobrosByCliente={};if(!D.airtableState)D.airtableState={};if(!D.globalFilter)D.globalFilter={cliente:'',mes:''};if(!D.cobrosDeleted)D.cobrosDeleted={};if(!D.fasesByProj)D.fasesByProj={};if(!D.actasByProj)D.actasByProj={};
+      if(!D.semanas)D.semanas={};if(!D.hitosByProj)D.hitosByProj={};if(!D.alertasByProj)D.alertasByProj={};if(!D.docsByProj)D.docsByProj={};if(!D.cobrosByCliente)D.cobrosByCliente={};if(!D.airtableState)D.airtableState={};if(!D.globalFilter)D.globalFilter={cliente:'',mes:''};if(!D.cobrosDeleted)D.cobrosDeleted={};if(!D.fasesByProj)D.fasesByProj={};if(!D.actasByProj)D.actasByProj={};if(!D.avances)D.avances={};if(!D.avancesCatOrder)D.avancesCatOrder={comercial:[],saas:[],admin:[],ondemand:{}};if(!D.avancesCatOrder.ondemand)D.avancesCatOrder.ondemand={};
       migrateCareerLabFases();migrateNuevasCareerLab();migrateFasesBaseAll();migrateAllNuevasPorConfirmar();migrateCrmRecruitPlan();
       document.getElementById('lmsg').textContent='Datos cargados';
     }else{
@@ -820,6 +867,7 @@ function gv(v,btn){
   if(v==='facturacion')renderFacturacion();
   if(v==='calendario')renderCalendario();
   if(v==='semanal'){initSemana();renderSemanal();}
+  if(v==='avances'){initAvances();renderAvances();}
 }
 function closeSub(){closeReuPanel();gv(curView==='proj-detail'?'proyectos':'clientes',null);}
 function sPTab(name,btn){
@@ -2238,6 +2286,421 @@ function adminReset(){
   if(!confirm('Borrar TODOS tus datos y volver a los iniciales? Esta accion no se puede deshacer.'))return;
   localStorage.removeItem(SKEY);
   location.reload();
+}
+
+/* AVANCES SEMANALES */
+var AV_FRENTES=[
+  {key:'comercial',lbl:'Comercial',col:'#4a9eda',bg:'linear-gradient(90deg,#1a2340,#243050)',ic:'&#128188;'},
+  {key:'saas',lbl:'SaaS',col:'#3d9e6e',bg:'linear-gradient(90deg,#1a2340,#1e3a50)',ic:'&#128225;'},
+  {key:'ondemand',lbl:'On Demand',col:'#7c6fcd',bg:'linear-gradient(90deg,#1a2340,#2a1a40)',ic:'&#128187;',grouped:true},
+  {key:'admin',lbl:'Administración del área',col:'#5a6480',bg:'linear-gradient(90deg,#1a2340,#2e3850)',ic:'&#128196;'}
+];
+var avOffset=0;
+
+function initAvances(){
+  if(!D.avances)D.avances={};
+  migrateAvancesCatNames();
+  if(!D.avancesCatOrder)D.avancesCatOrder={comercial:[],saas:[],admin:[],ondemand:[]};
+  if(D.avancesCatOrder.ondemand&&typeof D.avancesCatOrder.ondemand==='object'&&!Array.isArray(D.avancesCatOrder.ondemand)){D.avancesCatOrder.ondemand=[];}
+  var wk=getWeekKey(0);
+  if(!D._avancesV4){delete D.avances[wk];D._avancesV4=true;D.avancesCatOrder.ondemand=[];}
+  if(!D.avances[wk]){
+    var id=Date.now();
+    D.avances[wk]={
+      comercial:[
+        {id:id++,categoria:'Seguimiento de clientes',cliente:'Tupemesa',texto:'posible cliente, segundo contacto'}
+      ],
+      saas:[
+        {id:id++,categoria:'Checkpoints',cliente:'OCA Global',texto:'checkpoint 1 de uso'},
+        {id:id++,categoria:'Funcionalidades / Soporte',cliente:'OCA Global',texto:'soporte atendido'},
+        {id:id++,categoria:'Nuevos pedidos de mejoras',cliente:'Kuali inhouse',texto:'bot para ads'},
+        {id:id++,categoria:'Onboarding',cliente:'OCA Global',texto:'función de descarga de informes'}
+      ],
+      ondemand:[
+        {id:id++,agrupador:'Recsa',categoria:'Checkpoint con cliente',cliente:'',texto:'Reunión con Jackeline — feedback'},
+        {id:id++,agrupador:'Recsa',categoria:'Avances',cliente:'',texto:'Bot calificador listo'},
+        {id:id++,agrupador:'Recsa',categoria:'Avances',cliente:'',texto:'Reunión programada lista'},
+        {id:id++,agrupador:'CRM Recruit',categoria:'Checkpoint con cliente',cliente:'',texto:'1 checkpoint realizado'},
+        {id:id++,agrupador:'CRM Recruit',categoria:'Avances',cliente:'',texto:'Flujos comercial y reclutamiento'},
+        {id:id++,agrupador:'CRM Recruit',categoria:'Avances',cliente:'',texto:'Reuniones programadas listas (3 personas)'},
+        {id:id++,agrupador:'Mitsui',categoria:'Checkpoint con cliente',cliente:'',texto:'Reunión de feedback'},
+        {id:id++,agrupador:'Mitsui',categoria:'Avances',cliente:'',texto:'Maqueta previa a programación'},
+        {id:id++,agrupador:'Mitsui',categoria:'Avances',cliente:'',texto:'Reuniones de revisión agendadas'},
+        {id:id++,agrupador:'Career Lab',categoria:'Avances',cliente:'',texto:'Pendiente de cierre con clienta'}
+      ],
+      admin:[
+        {id:id++,categoria:'Avances',cliente:'Software interno',texto:'para Jose, Sebas y Alonso'}
+      ]
+    };
+    scheduleSave();
+  }
+}
+function avNav(dir){avOffset+=dir;renderAvances();}
+function avNavToday(){avOffset=0;renderAvances();}
+function getAvWeek(){var wk=getWeekKey(avOffset);if(!D.avances)D.avances={};if(!D.avances[wk])D.avances[wk]={comercial:[],saas:[],ondemand:[],admin:[]};return{wk:wk,data:D.avances[wk]};}
+function getAvCatOrder(frente,proyecto){
+  if(!D.avancesCatOrder)D.avancesCatOrder={comercial:[],saas:[],admin:[],ondemand:[]};
+  if(!D.avancesCatOrder[frente]||(frente==='ondemand'&&!Array.isArray(D.avancesCatOrder[frente])))D.avancesCatOrder[frente]=[];
+  return D.avancesCatOrder[frente];
+}
+function sortCatsByOrder(catNames,frente,proyecto){
+  var order=getAvCatOrder(frente,proyecto);
+  var indexed={};order.forEach(function(c,i){indexed[c]=i;});
+  catNames.forEach(function(c){if(indexed[c]===undefined){order.push(c);indexed[c]=order.length-1;}});
+  return catNames.slice().sort(function(a,b){return indexed[a]-indexed[b];});
+}
+function moveAvCat(frente,cat,dir,proyecto){
+  var order=getAvCatOrder(frente,proyecto);
+  var i=order.indexOf(cat);if(i===-1)return;
+  var j=i+dir;if(j<0||j>=order.length)return;
+  var tmp=order[i];order[i]=order[j];order[j]=tmp;
+  renderAvances();scheduleSave();
+}
+var avDragCat=null;
+function avCatDragStart(e){
+  var el=e.currentTarget;
+  avDragCat={frente:el.getAttribute('data-frente'),cat:el.getAttribute('data-cat'),proyecto:el.getAttribute('data-proyecto')||null};
+  e.dataTransfer.effectAllowed='move';
+  try{e.dataTransfer.setData('text/plain',avDragCat.cat);}catch(_e){}
+  el.classList.add('av-dragging');
+}
+function avCatDragOver(e){
+  if(!avDragCat)return;
+  var el=e.currentTarget;
+  var same=el.getAttribute('data-frente')===avDragCat.frente&&((el.getAttribute('data-proyecto')||null)===avDragCat.proyecto);
+  if(!same)return;
+  if(el.getAttribute('data-cat')===avDragCat.cat)return;
+  e.preventDefault();e.dataTransfer.dropEffect='move';
+  var rect=el.getBoundingClientRect();var above=(e.clientY-rect.top)<rect.height/2;
+  document.querySelectorAll('.av-cat-block').forEach(function(b){b.classList.remove('av-drop-above','av-drop-below');});
+  el.classList.add(above?'av-drop-above':'av-drop-below');
+}
+function avCatDragLeave(e){e.currentTarget.classList.remove('av-drop-above','av-drop-below');}
+function avCatDrop(e){
+  e.preventDefault();e.stopPropagation();
+  document.querySelectorAll('.av-cat-block').forEach(function(b){b.classList.remove('av-drop-above','av-drop-below','av-dragging');});
+  if(!avDragCat){return;}
+  var el=e.currentTarget;
+  var tFrente=el.getAttribute('data-frente'),tCat=el.getAttribute('data-cat'),tProy=el.getAttribute('data-proyecto')||null;
+  if(tFrente!==avDragCat.frente||tProy!==avDragCat.proyecto){avDragCat=null;return;}
+  if(tCat===avDragCat.cat){avDragCat=null;return;}
+  var rect=el.getBoundingClientRect();var above=(e.clientY-rect.top)<rect.height/2;
+  var order=getAvCatOrder(avDragCat.frente,avDragCat.proyecto);
+  var srcIdx=order.indexOf(avDragCat.cat);
+  if(srcIdx===-1){avDragCat=null;return;}
+  order.splice(srcIdx,1);
+  var dstIdx=order.indexOf(tCat);
+  if(dstIdx===-1){order.push(avDragCat.cat);}
+  else{order.splice(above?dstIdx:dstIdx+1,0,avDragCat.cat);}
+  avDragCat=null;renderAvances();scheduleSave();
+}
+function avCatDragEnd(e){document.querySelectorAll('.av-cat-block').forEach(function(b){b.classList.remove('av-drop-above','av-drop-below','av-dragging');});avDragCat=null;}
+function buildAvItem(e,frente,col){
+  var chip=(e.cliente&&frente!=='ondemand')?'<span class="av-item-chip" style="background:'+col+';color:#fff">'+escapeHTML(e.cliente)+'</span>':'';
+  var text=e.texto?'<span class="av-item-text">'+escapeHTML(e.texto)+'</span>':'<span class="av-item-text" style="color:var(--t3);font-style:italic">(sin detalle)</span>';
+  return '<div class="av-item" onclick="editAv('+e.id+',\''+frente+'\')">'+chip+text+'</div>';
+}
+function buildCategoryBlock(cat,items,frente,col,proyecto,isFirst,isLast){
+  var proyAttr=proyecto?escapeHTML(proyecto):'';
+  var dragSvg='<svg width="8" height="14" viewBox="0 0 8 14" fill="#b4b2a9"><circle cx="1.5" cy="2" r="1"/><circle cx="6.5" cy="2" r="1"/><circle cx="1.5" cy="7" r="1"/><circle cx="6.5" cy="7" r="1"/><circle cx="1.5" cy="12" r="1"/><circle cx="6.5" cy="12" r="1"/></svg>';
+  var countCol=items.length?col:'#cfcfcf';
+  var body=items.length?items.map(function(e){return buildAvItem(e,frente,col);}).join(''):'<div style="font-size:11px;color:var(--t3);font-style:italic;padding:4px 2px">Sin registros</div>';
+  return '<div class="av-cat-block" data-frente="'+frente+'" data-cat="'+escapeHTML(cat)+'" data-proyecto="'+proyAttr+'" draggable="true" ondragstart="avCatDragStart(event)" ondragover="avCatDragOver(event)" ondragleave="avCatDragLeave(event)" ondrop="avCatDrop(event)" ondragend="avCatDragEnd(event)" style="margin-bottom:16px;border-radius:6px;padding:4px 2px">'
+    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="av-drag-handle" title="Arrastrar para reordenar">'+dragSvg+'</span><span style="font-size:13px;font-weight:700;color:var(--navy)">'+escapeHTML(cat)+'</span><span style="background:'+countCol+';color:#fff;font-size:10px;padding:2px 9px;border-radius:20px;font-weight:700;min-width:22px;text-align:center">'+items.length+'</span></div>'
+    +'<div>'+body+'</div>'
+    +'</div>';
+}
+function renderAvances(){
+  var w=getAvWeek();
+  document.getElementById('av-subtitle').textContent=(avOffset===0?'Esta semana - ':'')+getWeekLabel(w.wk);
+  var total=0,totReu=0,totCheck=0,totPed=0;
+  AV_FRENTES.forEach(function(f){
+    var list=w.data[f.key]||[];
+    total+=list.length;
+    list.forEach(function(e){
+      var c=(e.categoria||'').toLowerCase();
+      if(c.indexOf('checkpoint')>-1)totCheck++;
+      if(c.indexOf('reuni')>-1||c.indexOf('seguimiento')>-1)totReu++;
+      if(c.indexOf('pedido')>-1||c.indexOf('onboarding')>-1||c.indexOf('funcionalidad')>-1)totPed++;
+    });
+  });
+  document.getElementById('av-kpis').innerHTML=''
+    +'<div class="stat-card"><div style="font-size:14px;margin-bottom:6px">&#128202;</div><div class="stat-num" style="color:var(--navy)">'+total+'</div><div class="stat-lbl">Avances</div></div>'
+    +'<div class="stat-card"><div style="font-size:14px;margin-bottom:6px">&#9745;</div><div class="stat-num" style="color:var(--green)">'+totCheck+'</div><div class="stat-lbl">Checkpoints con clientes</div></div>'
+    +'<div class="stat-card"><div style="font-size:14px;margin-bottom:6px">&#128100;</div><div class="stat-num" style="color:var(--blue)">'+totReu+'</div><div class="stat-lbl">Reuniones / Seguimiento comerciales</div></div>'
+    +'<div class="stat-card"><div style="font-size:14px;margin-bottom:6px">&#128204;</div><div class="stat-num" style="color:var(--purple)">'+totPed+'</div><div class="stat-lbl">Pedidos / Entregas</div></div>';
+  var grid=document.getElementById('av-grid');
+  grid.innerHTML=AV_FRENTES.map(function(f){
+    var items=w.data[f.key]||[];
+    var body='';
+    var alwaysShowDefaults=(f.key==='comercial');
+    if(f.grouped){
+      var byProj={};var projOrder=[];
+      items.forEach(function(e){var p=e.agrupador||'Sin proyecto';if(!byProj[p]){byProj[p]={};projOrder.push(p);}});
+      items.forEach(function(e){var p=e.agrupador||'Sin proyecto';var s=e.categoria||'Otro';if(!byProj[p][s])byProj[p][s]=[];byProj[p][s].push(e);});
+      if(!projOrder.length){
+        body='<div style="padding:26px 14px;text-align:center;font-size:12px;color:var(--t3)">Sin registros esta semana. <a onclick="openAvModalFor(\''+f.key+'\')" style="color:var(--blue);cursor:pointer;font-weight:500">+ Agregar</a></div>';
+      }else{
+        var sortedProjs=sortCatsByOrder(projOrder,f.key,null);
+        body=sortedProjs.map(function(proj,pi){
+          var subMap=byProj[proj]||{};
+          ['Checkpoint con cliente','Avances'].forEach(function(d){if(!subMap[d])subMap[d]=[];});
+          var subOrder=['Checkpoint con cliente','Avances'].concat(Object.keys(subMap).filter(function(k){return ['Checkpoint con cliente','Avances'].indexOf(k)===-1;}));
+          var projCount=Object.keys(subMap).reduce(function(s,k){return s+subMap[k].length;},0);
+          var subBody=subOrder.map(function(sub){
+            var subItems=subMap[sub]||[];
+            var cCol=subItems.length?f.col:'#cfcfcf';
+            var inner=subItems.length?subItems.map(function(e){return buildAvItem(e,f.key,f.col);}).join(''):'<div class="av-item-empty">Sin registros</div>';
+            return '<div class="av-subcat-block"><div class="av-subcat-hd"><span class="av-subcat-lbl">'+escapeHTML(sub)+'</span><span class="av-subcat-count" style="background:'+cCol+'">'+subItems.length+'</span></div>'+inner+'</div>';
+          }).join('');
+          var dragSvg='<svg width="8" height="14" viewBox="0 0 8 14" fill="#b4b2a9"><circle cx="1.5" cy="2" r="1"/><circle cx="6.5" cy="2" r="1"/><circle cx="1.5" cy="7" r="1"/><circle cx="6.5" cy="7" r="1"/><circle cx="1.5" cy="12" r="1"/><circle cx="6.5" cy="12" r="1"/></svg>';
+          return '<div class="av-cat-block" data-frente="'+f.key+'" data-cat="'+escapeHTML(proj)+'" data-proyecto="" draggable="true" ondragstart="avCatDragStart(event)" ondragover="avCatDragOver(event)" ondragleave="avCatDragLeave(event)" ondrop="avCatDrop(event)" ondragend="avCatDragEnd(event)" style="margin-bottom:18px;border-radius:6px;padding:4px 2px">'
+            +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="av-drag-handle" title="Arrastrar para reordenar">'+dragSvg+'</span><span style="font-size:13px;font-weight:700;color:var(--navy)">'+escapeHTML(proj)+'</span><span style="background:'+f.col+';color:#fff;font-size:10px;padding:2px 9px;border-radius:20px;font-weight:700;min-width:22px;text-align:center">'+projCount+'</span></div>'
+            +subBody
+            +'</div>';
+        }).join('');
+      }
+    }else{
+      var byCat={};
+      items.forEach(function(e){var c=e.categoria||'Otro';if(!byCat[c])byCat[c]=[];byCat[c].push(e);});
+      if(alwaysShowDefaults){(AV_CAT_DEFAULTS[f.key]||[]).forEach(function(d){if(!byCat[d])byCat[d]=[];});}
+      if(!Object.keys(byCat).length){
+        body='<div style="padding:26px 14px;text-align:center;font-size:12px;color:var(--t3)">Sin registros esta semana. <a onclick="openAvModalFor(\''+f.key+'\')" style="color:var(--blue);cursor:pointer;font-weight:500">+ Agregar</a></div>';
+      }else{
+        var cats=sortCatsByOrder(Object.keys(byCat),f.key,null);
+        body=cats.map(function(cat,ci){return buildCategoryBlock(cat,byCat[cat],f.key,f.col,null,ci===0,ci===cats.length-1);}).join('');
+      }
+    }
+    return '<div class="card" style="overflow:hidden">'
+      +'<div class="card-hd" style="background:'+f.bg+';padding:13px 18px"><div style="display:flex;align-items:center;gap:10px"><span class="card-title" style="color:#fff;font-size:14px">'+f.ic+' '+f.lbl+'</span><span style="font-size:10px;padding:2px 9px;border-radius:20px;background:rgba(255,255,255,0.18);color:#fff;font-weight:700">'+items.length+'</span></div><button class="btn" style="font-size:10px;padding:4px 11px;background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.18);color:#fff" onclick="openAvModalFor(\''+f.key+'\')">+ Agregar</button></div>'
+      +'<div style="padding:18px 20px">'+body+'</div>'
+      +'</div>';
+  }).join('');
+}
+function updAvAgrupadorVis(){
+  var f=document.getElementById('av-frente').value;
+  var wrapAg=document.getElementById('av-agrupador-wrap');if(wrapAg)wrapAg.style.display=f==='ondemand'?'flex':'none';
+  var wrapCli=document.getElementById('av-cliente-wrap');if(wrapCli)wrapCli.style.display=f==='ondemand'?'none':'flex';
+  var catLbl=document.getElementById('av-categoria-lbl');if(catLbl)catLbl.textContent=f==='ondemand'?'Subcategoría':'Categoría';
+  updAvSuggestions();
+}
+function onAvAgrupadorChange(){
+  var sel=document.getElementById('av-agrupador');
+  var inp=document.getElementById('av-agrupador-nuevo');
+  if(sel.value==='__nuevo__'){inp.style.display='block';inp.value='';setTimeout(function(){inp.focus();},50);}
+  else{inp.style.display='none';}
+}
+var AV_CAT_DEFAULTS={
+  comercial:['Reuniones comerciales','Seguimiento de clientes'],
+  saas:['Checkpoints','Funcionalidades / Soporte','Nuevos pedidos de mejoras','Onboarding'],
+  ondemand:['Checkpoint con cliente','Avances'],
+  admin:['Avances','Procesos internos','Herramientas']
+};
+function migrateAvancesCatNames(){
+  if(D._avancesCatNamesV1)return;
+  Object.keys(D.avances||{}).forEach(function(wk){
+    var data=D.avances[wk];
+    (data.comercial||[]).forEach(function(e){if(e.categoria==='Seguimiento de cliente')e.categoria='Seguimiento de clientes';});
+    (data.ondemand||[]).forEach(function(e){
+      if(e.categoria==='Checkpoints')e.categoria='Checkpoint con cliente';
+      else if(e.categoria==='Estado')e.categoria='Avances';
+      else if(e.categoria==='Reuniones programadas')e.categoria='Avances';
+    });
+  });
+  D._avancesCatNamesV1=true;
+}
+function updAvSuggestions(){
+  var f=document.getElementById('av-frente').value;
+  var w=getAvWeek();
+  var list=w.data[f]||[];
+  var cats={};
+  (AV_CAT_DEFAULTS[f]||[]).forEach(function(c){cats[c]=true;});
+  Object.keys(D.avances||{}).forEach(function(wk){(D.avances[wk][f]||[]).forEach(function(e){if(e.categoria)cats[e.categoria]=true;});});
+  var catSel=document.getElementById('av-categoria');
+  var curCat=catSel.getAttribute('data-current')||'';
+  var catNames=Object.keys(cats);
+  var catOpts='<option value="">Seleccionar categoría...</option>'+catNames.map(function(c){return '<option value="'+escapeHTML(c)+'"'+(c===curCat?' selected':'')+'>'+escapeHTML(c)+'</option>';}).join('')+'<option value="__nuevo__">+ Nueva categoría...</option>';
+  catSel.innerHTML=catOpts;
+  if(curCat&&catNames.indexOf(curCat)===-1&&curCat!=='__nuevo__'){
+    catSel.innerHTML=catOpts.replace('<option value="__nuevo__">','<option value="'+escapeHTML(curCat)+'" selected>'+escapeHTML(curCat)+'</option><option value="__nuevo__">');
+  }
+  document.getElementById('av-categoria-nuevo').style.display='none';
+  if(f==='ondemand'){
+    var ags={};
+    ['Recsa','CRM Recruit','Mitsui','Career Lab'].forEach(function(p){ags[p]=true;});
+    list.forEach(function(e){if(e.agrupador)ags[e.agrupador]=true;});
+    (D.proyectos||[]).forEach(function(p){ags[p.nombre]=true;});
+    var agSel=document.getElementById('av-agrupador');
+    var agCur=agSel.getAttribute('data-current')||'';
+    var agNames=Object.keys(ags);
+    var agOpts='<option value="">Seleccionar proyecto...</option>'+agNames.map(function(c){return '<option value="'+escapeHTML(c)+'"'+(c===agCur?' selected':'')+'>'+escapeHTML(c)+'</option>';}).join('')+'<option value="__nuevo__">+ Nuevo proyecto...</option>';
+    agSel.innerHTML=agOpts;
+    if(agCur&&agNames.indexOf(agCur)===-1&&agCur!=='__nuevo__'){agSel.innerHTML=agOpts.replace('<option value="__nuevo__">','<option value="'+escapeHTML(agCur)+'" selected>'+escapeHTML(agCur)+'</option><option value="__nuevo__">');}
+    document.getElementById('av-agrupador-nuevo').style.display='none';
+  }
+  var cliList={},lbl='Cliente / Etiqueta';
+  if(f==='comercial'){
+    lbl='Lead (posible cliente)';
+    Object.keys(D.avances||{}).forEach(function(wk){(D.avances[wk].comercial||[]).forEach(function(e){if(e.cliente)cliList[e.cliente]=true;});});
+  }else if(f==='saas'){
+    lbl='Cliente SaaS';
+    (D.clientes||[]).filter(function(c){return c.tipo==='SaaS'||c.tipo==='Demo';}).forEach(function(c){cliList[c.nombre]=true;});
+  }else if(f==='ondemand'){
+    lbl='Cliente / Proyecto / Persona';
+    (D.clientes||[]).filter(function(c){return c.tipo==='Custom';}).forEach(function(c){cliList[c.nombre]=true;});
+    (D.proyectos||[]).forEach(function(p){cliList[p.nombre]=true;});
+    Object.keys(D.avances||{}).forEach(function(wk){(D.avances[wk].ondemand||[]).forEach(function(e){if(e.cliente)cliList[e.cliente]=true;});});
+  }else{
+    lbl='Etiqueta';
+    Object.keys(D.avances||{}).forEach(function(wk){(D.avances[wk].admin||[]).forEach(function(e){if(e.cliente)cliList[e.cliente]=true;});});
+  }
+  document.getElementById('av-cliente-lbl').textContent=lbl;
+  var sel=document.getElementById('av-cliente');
+  var current=sel.getAttribute('data-current')||'';
+  var names=Object.keys(cliList).sort();
+  var options='<option value="">Seleccionar...</option>'+names.map(function(c){return '<option value="'+escapeHTML(c)+'"'+(c===current?' selected':'')+'>'+escapeHTML(c)+'</option>';}).join('')+'<option value="__nuevo__">+ Nuevo...</option>';
+  sel.innerHTML=options;
+  if(current&&names.indexOf(current)===-1&&current!=='__nuevo__'){
+    sel.innerHTML=options.replace('<option value="__nuevo__">','<option value="'+escapeHTML(current)+'" selected>'+escapeHTML(current)+'</option><option value="__nuevo__">');
+  }
+  document.getElementById('av-cliente-nuevo').style.display='none';
+}
+function onAvClienteChange(){
+  var sel=document.getElementById('av-cliente');
+  var inp=document.getElementById('av-cliente-nuevo');
+  var acts=document.getElementById('av-cliente-actions');
+  if(sel.value==='__nuevo__'){inp.style.display='block';inp.value='';setTimeout(function(){inp.focus();},50);acts.style.display='none';}
+  else{inp.style.display='none';
+    var f=document.getElementById('av-frente').value;
+    var editable=(f==='comercial'||f==='admin')&&sel.value&&sel.value!=='__nuevo__';
+    acts.style.display=editable?'flex':'none';
+  }
+}
+function onAvCategoriaChange(){
+  var sel=document.getElementById('av-categoria');
+  var inp=document.getElementById('av-categoria-nuevo');
+  var acts=document.getElementById('av-categoria-actions');
+  if(sel.value==='__nuevo__'){inp.style.display='block';inp.value='';setTimeout(function(){inp.focus();},50);acts.style.display='none';}
+  else{inp.style.display='none';acts.style.display=(sel.value&&sel.value!=='__nuevo__')?'flex':'none';}
+}
+function avClienteRename(){
+  var sel=document.getElementById('av-cliente');var old=sel.value;if(!old||old==='__nuevo__')return;
+  var nv=prompt('Renombrar "'+old+'" a:',old);if(nv===null)return;nv=nv.trim();if(!nv||nv===old)return;
+  Object.keys(D.avances||{}).forEach(function(wk){
+    Object.keys(D.avances[wk]||{}).forEach(function(k){if(Array.isArray(D.avances[wk][k])){D.avances[wk][k].forEach(function(e){if(e.cliente===old)e.cliente=nv;});}});
+  });
+  sel.setAttribute('data-current',nv);updAvSuggestions();onAvClienteChange();scheduleSave();renderAvances();
+}
+function avClienteRemove(){
+  var sel=document.getElementById('av-cliente');var v=sel.value;if(!v||v==='__nuevo__')return;
+  if(!confirm('Quitar "'+v+'" de la lista? Los registros existentes con este valor se conservan pero no aparecerá como opción hasta que lo vuelvas a usar.'))return;
+  sel.setAttribute('data-current','');updAvSuggestions();sel.value='';onAvClienteChange();
+}
+function avCategoriaRename(){
+  var sel=document.getElementById('av-categoria');var old=sel.value;if(!old||old==='__nuevo__')return;
+  var nv=prompt('Renombrar categoría "'+old+'" a:',old);if(nv===null)return;nv=nv.trim();if(!nv||nv===old)return;
+  var f=document.getElementById('av-frente').value;
+  Object.keys(D.avances||{}).forEach(function(wk){
+    (D.avances[wk][f]||[]).forEach(function(e){if(e.categoria===old)e.categoria=nv;});
+  });
+  if(f==='ondemand'){
+    Object.keys(D.avancesCatOrder.ondemand||{}).forEach(function(p){
+      var arr=D.avancesCatOrder.ondemand[p];var i=arr.indexOf(old);if(i>-1)arr[i]=nv;
+    });
+  }else{
+    var arr=D.avancesCatOrder[f]||[];var i=arr.indexOf(old);if(i>-1)arr[i]=nv;
+  }
+  sel.setAttribute('data-current',nv);updAvSuggestions();onAvCategoriaChange();scheduleSave();renderAvances();
+}
+function avCategoriaRemove(){
+  var sel=document.getElementById('av-categoria');var v=sel.value;if(!v||v==='__nuevo__')return;
+  if(!confirm('Quitar categoría "'+v+'"? Las entradas existentes con esta categoría se conservan.'))return;
+  var f=document.getElementById('av-frente').value;
+  if(f==='ondemand'){
+    Object.keys(D.avancesCatOrder.ondemand||{}).forEach(function(p){
+      D.avancesCatOrder.ondemand[p]=(D.avancesCatOrder.ondemand[p]||[]).filter(function(c){return c!==v;});
+    });
+  }else{
+    D.avancesCatOrder[f]=(D.avancesCatOrder[f]||[]).filter(function(c){return c!==v;});
+  }
+  var defs=AV_CAT_DEFAULTS[f]||[];var di=defs.indexOf(v);if(di>-1)defs.splice(di,1);
+  sel.setAttribute('data-current','');updAvSuggestions();sel.value='';onAvCategoriaChange();scheduleSave();renderAvances();
+}
+function openAvModal(){openAvModalFor('comercial');}
+function openAvModalFor(frente){
+  document.getElementById('av-modal-title').textContent='Nueva entrada';
+  document.getElementById('av-edit-id').value='';
+  document.getElementById('av-frente').value=frente||'comercial';
+  document.getElementById('av-agrupador').setAttribute('data-current','');
+  document.getElementById('av-agrupador-nuevo').value='';
+  document.getElementById('av-agrupador-nuevo').style.display='none';
+  document.getElementById('av-cliente').setAttribute('data-current','');
+  document.getElementById('av-cliente-nuevo').value='';
+  document.getElementById('av-cliente-nuevo').style.display='none';
+  document.getElementById('av-categoria').setAttribute('data-current','');
+  document.getElementById('av-categoria-nuevo').value='';
+  document.getElementById('av-categoria-nuevo').style.display='none';
+  document.getElementById('av-texto').value='';
+  document.getElementById('av-del-btn').style.display='none';
+  updAvAgrupadorVis();
+  openModal('actividad');
+}
+function editAv(id,frente){
+  var w=getAvWeek();
+  var list=w.data[frente]||[];
+  var a=list.find(function(x){return x.id===id;});if(!a)return;
+  document.getElementById('av-modal-title').textContent='Editar entrada';
+  document.getElementById('av-edit-id').value=id+'|'+frente;
+  document.getElementById('av-frente').value=frente;
+  document.getElementById('av-agrupador').setAttribute('data-current',a.agrupador||'');
+  document.getElementById('av-agrupador-nuevo').value='';
+  document.getElementById('av-agrupador-nuevo').style.display='none';
+  document.getElementById('av-cliente').setAttribute('data-current',a.cliente||'');
+  document.getElementById('av-cliente-nuevo').value='';
+  document.getElementById('av-cliente-nuevo').style.display='none';
+  document.getElementById('av-categoria').setAttribute('data-current',a.categoria||'');
+  document.getElementById('av-categoria-nuevo').value='';
+  document.getElementById('av-categoria-nuevo').style.display='none';
+  document.getElementById('av-texto').value=a.texto||'';
+  document.getElementById('av-del-btn').style.display='';
+  updAvAgrupadorVis();
+  openModal('actividad');
+}
+function saveAv(){
+  var w=getAvWeek();
+  var eid=document.getElementById('av-edit-id').value;
+  var frente=document.getElementById('av-frente').value;
+  var selVal=document.getElementById('av-cliente').value;
+  var clienteVal=selVal==='__nuevo__'?document.getElementById('av-cliente-nuevo').value.trim():selVal;
+  var catSelVal=document.getElementById('av-categoria').value;
+  var catVal=catSelVal==='__nuevo__'?document.getElementById('av-categoria-nuevo').value.trim():catSelVal;
+  var d={categoria:catVal||'Otro',cliente:frente==='ondemand'?'':clienteVal,texto:document.getElementById('av-texto').value.trim()};
+  if(frente==='ondemand'){
+    var agSel=document.getElementById('av-agrupador').value;
+    var agVal=agSel==='__nuevo__'?document.getElementById('av-agrupador-nuevo').value.trim():agSel;
+    d.agrupador=agVal||'Sin proyecto';
+  }
+  if(eid){
+    var parts=eid.split('|');var id=parseInt(parts[0]);var oldFrente=parts[1];
+    var oldList=w.data[oldFrente]||[];
+    if(oldFrente!==frente){
+      w.data[oldFrente]=oldList.filter(function(x){return x.id!==id;});
+      if(!w.data[frente])w.data[frente]=[];
+      w.data[frente].push(Object.assign({id:id},d));
+    }else{var item=oldList.find(function(x){return x.id===id;});if(item){Object.keys(d).forEach(function(k){item[k]=d[k];});if(frente!=='ondemand')delete item.agrupador;}}
+  }else{
+    if(!w.data[frente])w.data[frente]=[];
+    w.data[frente].push(Object.assign({id:Date.now()},d));
+  }
+  closeModal('actividad');renderAvances();scheduleSave();
+}
+function delAvFromModal(){
+  var eid=document.getElementById('av-edit-id').value;if(!eid)return;
+  if(!confirm('Eliminar esta actividad?'))return;
+  var w=getAvWeek();
+  var parts=eid.split('|');var id=parseInt(parts[0]);var frente=parts[1];
+  w.data[frente]=(w.data[frente]||[]).filter(function(x){return x.id!==id;});
+  closeModal('actividad');renderAvances();scheduleSave();
 }
 
 function init(){
